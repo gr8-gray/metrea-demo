@@ -1,0 +1,106 @@
+[
+  {
+    "tailNumber": "N130MA",
+    "model": "KC-130T",
+    "status": "MC",
+    "statusLabel": "Mission Capable",
+    "flightHours": 8241.3,
+    "hoursToPhase": 47,
+    "openMAFs": [],
+    "scheduledMaintenance": [
+      { "item": "Engine 3 oil sample analysis", "dueHours": 8260, "dueDate": "2026-04-24" }
+    ],
+    "upcomingInspections": [
+      { "name": "Phase Inspection", "dueHours": 8288, "dueDate": "2026-05-02" }
+    ],
+    "lastFlown": "2026-04-17",
+    "notes": ""
+  },
+  {
+    "tailNumber": "N130MB",
+    "model": "KC-130T",
+    "status": "NMC-S",
+    "statusLabel": "NMC — Supply",
+    "flightHours": 7984.6,
+    "hoursToPhase": 12,
+    "openMAFs": [
+      { "id": "WO-2026-0412", "description": "Hydraulic leak — crew entry door seal", "priority": "HIGH", "partsPending": ["MS28775-212", "AN6227-6"] },
+      { "id": "WO-2026-0408", "description": "Cargo ramp actuator slow operation", "priority": "ROUTINE", "partsPending": ["MS21043-06"] }
+    ],
+    "scheduledMaintenance": [],
+    "upcomingInspections": [
+      { "name": "Phase Inspection", "dueHours": 7996, "dueDate": "2026-04-21" }
+    ],
+    "lastFlown": "2026-04-11",
+    "notes": "Grounded pending hydraulic seal. Phase due in 12 hrs — coordinate with scheduling."
+  },
+  {
+    "tailNumber": "N130MC",
+    "model": "KC-130T",
+    "status": "PMC",
+    "statusLabel": "Partial MC",
+    "flightHours": 9103.1,
+    "hoursToPhase": 89,
+    "openMAFs": [
+      { "id": "WO-2026-0415", "description": "IFF transponder Mode 3 intermittent", "priority": "ROUTINE", "partsPending": [] }
+    ],
+    "scheduledMaintenance": [
+      { "item": "Prop governor functional check — engine 2", "dueHours": 9120, "dueDate": "2026-04-26" }
+    ],
+    "upcomingInspections": [
+      { "name": "Annual Inspection", "dueHours": 9200, "dueDate": "2026-06-15" }
+    ],
+    "lastFlown": "2026-04-17",
+    "notes": "Cleared for flight. IFF discrepancy deferred — non-mission impacting on current profile."
+  },
+  {
+    "tailNumber": "N130MD",
+    "model": "KC-130T",
+    "status": "NMC-M",
+    "statusLabel": "NMC — Maintenance",
+    "flightHours": 8567.0,
+    "hoursToPhase": 0,
+    "openMAFs": [
+      { "id": "WO-2026-0401", "description": "Phase inspection in progress", "priority": "PHASE", "partsPending": ["AN960-10L", "MS35207-262", "AN315-4R"] }
+    ],
+    "scheduledMaintenance": [
+      { "item": "Phase inspection — 30-day", "dueHours": 8567, "dueDate": "2026-04-18" },
+      { "item": "Engine 1 mag check", "dueHours": 8567, "dueDate": "2026-04-18" }
+    ],
+    "upcomingInspections": [],
+    "lastFlown": "2026-04-14",
+    "notes": "Phase in progress. Est. completion 2026-04-20. Parts on order."
+  },
+  {
+    "tailNumber": "N130ME",
+    "model": "KC-130T",
+    "status": "MC",
+    "statusLabel": "Mission Capable",
+    "flightHours": 7612.4,
+    "hoursToPhase": 118,
+    "openMAFs": [],
+    "scheduledMaintenance": [],
+    "upcomingInspections": [
+      { "name": "100-Hour Inspection", "dueHours": 7700, "dueDate": "2026-05-10" }
+    ],
+    "lastFlown": "2026-04-18",
+    "notes": ""
+  },
+  {
+    "tailNumber": "N130MF",
+    "model": "KC-130T",
+    "status": "MC",
+    "statusLabel": "Mission Capable",
+    "flightHours": 8899.7,
+    "hoursToPhase": 31,
+    "openMAFs": [],
+    "scheduledMaintenance": [
+      { "item": "Fuel cell bladder inspection — cell 4", "dueHours": 8910, "dueDate": "2026-04-22" }
+    ],
+    "upcomingInspections": [
+      { "name": "Phase Inspection", "dueHours": 8930, "dueDate": "2026-04-28" }
+    ],
+    "lastFlown": "2026-04-16",
+    "notes": "Phase approaching — coordinate parts pre-position."
+  }
+]

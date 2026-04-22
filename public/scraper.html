@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Parts Lookup — Metron Matrix</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .page { padding: 28px 32px; max-width: 900px; margin: 0 auto; }
+
+    .page-title { font-size: 22px; font-weight: 700; margin-bottom: 6px; }
+    .page-sub { font-size: 13px; color: var(--text-muted); margin-bottom: 28px; }
+
+    .search-form {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 32px;
+    }
+
+    .search-form .input { max-width: 360px; font-size: 15px; font-family: monospace; }
+
+    .vendor-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 28px;
+    }
+
+    .vendor-pill {
+      padding: 5px 12px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 500;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      transition: all 0.2s;
+    }
+
+    .vendor-pill.searching {
+      color: var(--accent);
+      border-color: var(--accent);
+      background: var(--accent-glow);
+    }
+
+    .vendor-pill.found {
+      color: var(--mc);
+      border-color: rgba(34,197,94,0.4);
+      background: var(--mc-glow);
+    }
+
+    .vendor-pill.not-found {
+      color: var(--text-muted);
+      opacity: 0.5;
+    }
+
+    .vendor-pill.rfq {
+      color: var(--accent);
+      border-color: rgba(61,139,201,0.4);
+      background: var(--accent-glow);
+    }
+
+    .vendor-pill.auth-required {
+      color: var(--pmc);
+      border-color: rgba(245,158,11,0.3);
+    }
+
+    .vendor-pill.error {
+      color: #f87171;
+      border-color: rgba(248,113,113,0.3);
+    }
+
+    .status-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 0;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .results-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .best-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--accent-glow);
+      border: 1px solid rgba(61,139,201,0.3);
+      padding: 3px 8px;
+      border-radius: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .price-cell { font-weight: 600; font-size: 14px; }
+    .price-best { color: var(--mc); }
+
+    .vendor-link {
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 12px;
+    }
+    .vendor-link:hover { text-decoration: underline; }
+
+    .status-tag {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 3px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .tag-found { color: var(--mc); background: var(--mc-glow); }
+    .tag-not-found { color: var(--text-muted); background: var(--surface2); }
+    .tag-auth { color: var(--pmc); background: var(--pmc-glow); }
+    .tag-rfq { color: var(--accent); background: var(--accent-glow); }
+    .tag-error { color: #f87171; background: rgba(248,113,113,0.1); }
+
+    .no-results {
+      padding: 12px 14px;
+      font-size: 13px;
+      color: var(--text-muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+  </style>
+</head>
+<body>
+  <nav class="nav">
+    <a href="/" class="nav-brand">
+      <div>
+        <div class="logo-text">METRON MATRIX</div>
+        <div class="logo-sub">Defense Operations Technology</div>
+      </div>
+    </a>
+    <div class="nav-links">
+      <a href="/status-board.html" class="nav-link">MX Status Board</a>
+      <a href="/scraper.html" class="nav-link active">Parts Lookup</a>
+      <a href="/settings.html" class="nav-link">Settings</a>
+    </div>
+  </nav>
+
+  <main class="page">
+    <div class="page-title">Vendor Parts Lookup</div>
+    <div class="page-sub">Enter a part number to check availability and pricing across all vendors simultaneously.</div>
+
+    <form class="search-form" id="searchForm">
+      <input type="text" class="input" id="partInput" placeholder="e.g. MS28775-212" autocomplete="off" autocapitalize="characters" spellcheck="false">
+      <button type="submit" class="btn btn-primary" id="searchBtn">Search All Vendors</button>
+    </form>
+
+    <div class="vendor-pills" id="vendorPills">
+      <span class="vendor-pill" data-vendor="SkyGeek">SkyGeek</span>
+      <span class="vendor-pill" data-vendor="DASI">DASI</span>
+      <span class="vendor-pill" data-vendor="Real Components">Real Components</span>
+      <span class="vendor-pill" data-vendor="WireMasters">WireMasters</span>
+      <span class="vendor-pill" data-vendor="Boeing Distribution">Boeing Distribution</span>
+    </div>
+
+    <div id="statusRow"></div>
+    <div id="resultsContainer"></div>
+  </main>
+
+  <script>
+    // Surface any uncaught errors visibly
+    window.onerror = (msg, src, line) => {
+      document.getElementById('statusRow').innerHTML =
+        `<div class="status-row" style="color:#f87171">JS Error: ${msg} (line ${line})</div>`;
+    };
+
+    // Server health check on load
+    fetch('/api/aircraft').catch(() => {
+      document.getElementById('statusRow').innerHTML =
+        `<div class="status-row" style="color:#f87171">Server not reachable — make sure server.js is running on port 3001</div>`;
+    });
+
+    const form = document.getElementById('searchForm');
+    const partInput = document.getElementById('partInput');
+    const searchBtn = document.getElementById('searchBtn');
+    const statusRow = document.getElementById('statusRow');
+    const resultsContainer = document.getElementById('resultsContainer');
+    const vendorPills = document.querySelectorAll('.vendor-pill');
+
+    function setPills(state) {
+      vendorPills.forEach(p => {
+        p.className = 'vendor-pill' + (state ? ' ' + state : '');
+      });
+    }
+
+    function setPill(vendorName, state) {
+      vendorPills.forEach(p => {
+        if (p.dataset.vendor === vendorName) {
+          p.className = 'vendor-pill ' + state;
+        }
+      });
+    }
+
+    function formatPrice(price) {
+      if (!price) return '—';
+      return '$' + price.toFixed(2);
+    }
+
+    function statusTag(result) {
+      if (result.status === 'found') return `<span class="status-tag tag-found">In Stock</span>`;
+      if (result.status === 'not_found') return `<span class="status-tag tag-not-found">Not Found</span>`;
+      if (result.status === 'not_applicable') return `<span class="status-tag tag-not-found">N/A</span>`;
+      if (result.status === 'auth_required') return `<span class="status-tag tag-auth">Login Required</span>`;
+      if (result.status === 'rfq') return `<span class="status-tag tag-rfq">RFQ</span>`;
+      return `<span class="status-tag tag-error">Unavailable</span>`;
+    }
+
+    function vendorLink(r) {
+      if (!r.link) return '\u2014';
+      return '<a href="' + r.link + '" target="_blank" class="vendor-link">View \u2192</a>';
+    }
+
+    function escapeHtml(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+
+    function stockOrNote(r) {
+      // Prefer stock figure when present; otherwise show the scraper message
+      // (e.g. "No exact match — alternates: MILPRF87252"). Never show raw em-dash placeholder
+      // when a message would be informative.
+      if (r.stock) return escapeHtml(r.stock);
+      if (r.message) return '<span style="color:var(--text-muted);font-size:12px">' + escapeHtml(r.message) + '</span>';
+      return '\u2014';
+    }
+
+    function renderRow(r, isBest) {
+      var cls = isBest ? 'class="best-row"' : '';
+      var priceCls = 'price-cell' + (isBest ? ' price-best' : '');
+      var pn = r.partNumber || '\u2014';
+      return '<tr ' + cls + '>' +
+        '<td>' + escapeHtml(r.vendor) + '</td>' +
+        '<td style="font-family:monospace;font-size:12px">' + escapeHtml(pn) + '</td>' +
+        '<td class="' + priceCls + '">' + (r.price ? formatPrice(r.price) : '\u2014') + '</td>' +
+        '<td>' + stockOrNote(r) + '</td>' +
+        '<td>' + statusTag(r) + '</td>' +
+        '<td>' + vendorLink(r) + '</td>' +
+        '</tr>';
+    }
+
+    function renderResults(partNumber, results) {
+      const found = results.filter(r => r.status === 'found' && r.price);
+      found.sort((a, b) => a.price - b.price);
+      const rest = results.filter(r => !(r.status === 'found' && r.price));
+      const allRows = [...found, ...rest];
+      const best = found[0];
+
+      const headerLabel = best
+        ? '<span class="best-label">Best price: ' + formatPrice(best.price) + ' @ ' + escapeHtml(best.vendor) + '</span>'
+        : '<span class="best-label" style="color:var(--text-muted);background:var(--surface2);border-color:var(--border)">No public pricing — RFQ required</span>';
+
+      const tableRows = allRows.map(r => renderRow(r, r === best)).join('');
+
+      resultsContainer.innerHTML =
+        '<div class="card">' +
+          '<div class="card-header">' +
+            '<span class="section-label">Results for ' + escapeHtml(partNumber) + '</span>' +
+            headerLabel +
+          '</div>' +
+          '<div class="card-body">' +
+            '<table class="table">' +
+              '<thead><tr><th>Vendor</th><th>P/N Matched</th><th>Price</th><th>Stock / Notes</th><th>Status</th><th>Link</th></tr></thead>' +
+              '<tbody>' + tableRows + '</tbody>' +
+            '</table>' +
+          '</div>' +
+        '</div>';
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const pn = partInput.value.trim();
+      if (!pn) return;
+
+      searchBtn.disabled = true;
+      searchBtn.innerHTML = '<span class="spinner"></span> Searching...';
+      setPills('searching');
+      statusRow.innerHTML = `<div class="status-row"><span class="spinner"></span> Checking all vendors for <strong>${pn}</strong> — this takes 15–30 seconds</div>`;
+      resultsContainer.innerHTML = '';
+
+      try {
+        const res = await fetch('/api/scrape', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ partNumber: pn })
+        });
+
+        const data = await res.json();
+
+        if (data.error) throw new Error(data.error);
+
+        data.results.forEach(r => {
+          const vendorName = r.vendor || '';
+          const state =
+            r.status === 'found' ? 'found' :
+            r.status === 'rfq' ? 'rfq' :
+            r.status === 'auth_required' ? 'auth-required' :
+            r.status === 'not_found' ? 'not-found' :
+            r.status === 'not_applicable' ? 'not-found' :
+            'error';
+          setPill(vendorName, state);
+        });
+
+        statusRow.innerHTML = '';
+        renderResults(data.partNumber, data.results);
+      } catch (err) {
+        setPills('error');
+        statusRow.innerHTML = `<div class="status-row" style="color:#f87171">Error: ${err.message}</div>`;
+      } finally {
+        searchBtn.disabled = false;
+        searchBtn.textContent = 'Search All Vendors';
+      }
+    });
+
+    // Auto-run if ?pn= param is present (linked from status board)
+    const urlPn = new URLSearchParams(window.location.search).get('pn');
+    if (urlPn) {
+      partInput.value = urlPn;
+      form.dispatchEvent(new Event('submit'));
+    }
+  </script>
+</body>
+</html>

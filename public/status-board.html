@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MX Status Board — Metron Matrix</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .page { padding: 28px 32px; }
+
+    .page-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      margin-bottom: 24px;
+    }
+
+    .page-title { font-size: 22px; font-weight: 700; }
+    .page-sub { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+
+    .summary-bar {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+
+    .summary-pill {
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid;
+    }
+
+    .pill-mc { color: var(--mc); background: var(--mc-glow); border-color: rgba(34,197,94,0.3); }
+    .pill-pmc { color: var(--pmc); background: var(--pmc-glow); border-color: rgba(245,158,11,0.3); }
+    .pill-nmc { color: var(--nmc); background: var(--nmc-glow); border-color: rgba(239,68,68,0.3); }
+    .pill-neutral { color: var(--text-muted); background: var(--surface); border-color: var(--border); }
+
+    .fleet-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(480px, 1fr));
+      gap: 16px;
+    }
+
+    .aircraft-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .aircraft-card.status-nmc { border-left: 3px solid var(--nmc); }
+    .aircraft-card.status-pmc { border-left: 3px solid var(--pmc); }
+    .aircraft-card.status-mc { border-left: 3px solid var(--mc); }
+
+    .ac-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .ac-tail {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+
+    .ac-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .ac-body { padding: 16px 18px; }
+
+    .ac-notes {
+      font-size: 12px;
+      color: var(--pmc);
+      background: var(--pmc-glow);
+      border: 1px solid rgba(245,158,11,0.2);
+      border-radius: 4px;
+      padding: 8px 12px;
+      margin-bottom: 14px;
+      line-height: 1.4;
+    }
+
+    .section-block { margin-bottom: 16px; }
+    .section-block:last-child { margin-bottom: 0; }
+
+    .maf-list { list-style: none; }
+    .maf-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(42,63,85,0.4);
+      font-size: 12px;
+    }
+    .maf-item:last-child { border-bottom: none; }
+
+    .maf-id {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-muted);
+      font-family: monospace;
+      white-space: nowrap;
+      margin-top: 1px;
+    }
+
+    .maf-desc { flex: 1; line-height: 1.4; }
+
+    .parts-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 4px;
+    }
+
+    .part-tag {
+      font-size: 10px;
+      font-family: monospace;
+      padding: 2px 6px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      color: var(--text-muted);
+    }
+
+    .inspection-list { list-style: none; }
+    .inspection-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 0;
+      border-bottom: 1px solid rgba(42,63,85,0.4);
+      font-size: 12px;
+    }
+    .inspection-item:last-child { border-bottom: none; }
+
+    .insp-name { color: var(--text); }
+    .insp-due {
+      text-align: right;
+      color: var(--text-muted);
+      font-size: 11px;
+    }
+    .insp-due .due-hours { display: block; color: var(--accent); font-weight: 500; }
+
+    .insp-due.due-soon .due-hours { color: var(--pmc); }
+    .insp-due.overdue .due-hours { color: var(--nmc); }
+
+    .phase-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 6px;
+    }
+
+    .phase-track {
+      flex: 1;
+      height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .phase-fill {
+      height: 100%;
+      border-radius: 2px;
+      transition: width 0.3s;
+    }
+
+    .phase-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .empty-section {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-style: italic;
+      padding: 6px 0;
+    }
+
+    .timestamp {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+  <nav class="nav">
+    <a href="/" class="nav-brand">
+      <div>
+        <div class="logo-text">METRON MATRIX</div>
+        <div class="logo-sub">Defense Operations Technology</div>
+      </div>
+    </a>
+    <div class="nav-links">
+      <a href="/status-board.html" class="nav-link active">MX Status Board</a>
+      <a href="/scraper.html" class="nav-link">Parts Lookup</a>
+      <a href="/settings.html" class="nav-link">Settings</a>
+    </div>
+  </nav>
+
+  <main class="page">
+    <div class="page-header">
+      <div>
+        <div class="page-title">Aircraft Status Board</div>
+        <div class="page-sub">KC-130T Fleet · Metrea Special Mission Aviation</div>
+      </div>
+      <div class="timestamp" id="timestamp"></div>
+    </div>
+
+    <div class="summary-bar" id="summaryBar">
+      <div class="summary-pill pill-neutral">Loading...</div>
+    </div>
+
+    <div class="fleet-grid" id="fleetGrid">
+      <div class="empty"><div class="spinner"></div></div>
+    </div>
+  </main>
+
+  <script>
+    function statusClass(status) {
+      if (status === 'MC') return 'mc';
+      if (status === 'PMC') return 'pmc';
+      return 'nmc';
+    }
+
+    function phaseColor(hours) {
+      if (hours <= 0) return '#ef4444';
+      if (hours <= 25) return '#f59e0b';
+      return '#3d8bc9';
+    }
+
+    function phaseWidth(hours, max = 150) {
+      return Math.max(0, Math.min(100, (hours / max) * 100));
+    }
+
+    function dueSoonClass(dueDate) {
+      const days = (new Date(dueDate) - new Date()) / 86400000;
+      if (days < 0) return 'overdue';
+      if (days <= 7) return 'due-soon';
+      return '';
+    }
+
+    function renderMAFs(mafs) {
+      if (!mafs.length) return '<div class="empty-section">No open work orders</div>';
+      return `<ul class="maf-list">${mafs.map(m => `
+        <li class="maf-item">
+          <div>
+            <div class="maf-id">${m.id}</div>
+            <div class="priority-${m.priority.toLowerCase()}">${m.priority}</div>
+          </div>
+          <div class="maf-desc">
+            ${m.description}
+            ${m.partsPending.length ? `<div class="parts-tags">${m.partsPending.map(p => `<a href="/scraper.html?pn=${encodeURIComponent(p)}" class="part-tag" title="Look up ${p}" style="text-decoration:none;cursor:pointer;">${p} ↗</a>`).join('')}</div>` : ''}
+          </div>
+        </li>`).join('')}</ul>`;
+    }
+
+    function renderInspections(items) {
+      if (!items.length) return '<div class="empty-section">None scheduled</div>';
+      return `<ul class="inspection-list">${items.map(i => `
+        <li class="inspection-item">
+          <span class="insp-name">${i.name}</span>
+          <div class="insp-due ${dueSoonClass(i.dueDate)}">
+            <span class="due-hours">${i.dueHours ? i.dueHours.toLocaleString() + ' hrs' : ''}</span>
+            ${i.dueDate}
+          </div>
+        </li>`).join('')}</ul>`;
+    }
+
+    function renderMaintenance(items) {
+      if (!items.length) return '<div class="empty-section">None scheduled</div>';
+      return `<ul class="inspection-list">${items.map(i => `
+        <li class="inspection-item">
+          <span class="insp-name">${i.item}</span>
+          <div class="insp-due ${dueSoonClass(i.dueDate)}">
+            <span class="due-hours">${i.dueHours ? i.dueHours.toLocaleString() + ' hrs' : ''}</span>
+            ${i.dueDate}
+          </div>
+        </li>`).join('')}</ul>`;
+    }
+
+    function renderCard(ac) {
+      const sc = statusClass(ac.status);
+      const pw = phaseWidth(ac.hoursToPhase);
+      const pc = phaseColor(ac.hoursToPhase);
+
+      return `
+      <div class="aircraft-card status-${sc}">
+        <div class="ac-header">
+          <div>
+            <div class="ac-tail">${ac.tailNumber}</div>
+            <div class="ac-meta">${ac.model} · ${ac.flightHours.toLocaleString()} flight hours · Last flown ${ac.lastFlown}</div>
+          </div>
+          <div>
+            <span class="badge badge-${sc}">${ac.statusLabel}</span>
+          </div>
+        </div>
+        <div class="ac-body">
+          ${ac.notes ? `<div class="ac-notes">${ac.notes}</div>` : ''}
+
+          <div class="section-block">
+            <div class="section-label">Phase Status</div>
+            <div class="phase-bar">
+              <div class="phase-track"><div class="phase-fill" style="width:${pw}%; background:${pc}"></div></div>
+              <div class="phase-label" style="color:${pc}">${ac.hoursToPhase <= 0 ? 'OVERDUE' : ac.hoursToPhase + ' hrs remaining'}</div>
+            </div>
+          </div>
+
+          <div class="section-block">
+            <div class="section-label">Open Work Orders (${ac.openMAFs.length})</div>
+            ${renderMAFs(ac.openMAFs)}
+          </div>
+
+          <div class="section-block">
+            <div class="section-label">Scheduled Maintenance</div>
+            ${renderMaintenance(ac.scheduledMaintenance)}
+          </div>
+
+          <div class="section-block">
+            <div class="section-label">Upcoming Inspections</div>
+            ${renderInspections(ac.upcomingInspections)}
+          </div>
+        </div>
+      </div>`;
+    }
+
+    async function load() {
+      const res = await fetch('/api/aircraft');
+      const aircraft = await res.json();
+
+      const mc = aircraft.filter(a => a.status === 'MC').length;
+      const pmc = aircraft.filter(a => a.status === 'PMC').length;
+      const nmc = aircraft.filter(a => a.status.startsWith('NMC')).length;
+      const partsOnOrder = aircraft.reduce((n, a) => n + a.openMAFs.reduce((m, maf) => m + maf.partsPending.length, 0), 0);
+
+      document.getElementById('summaryBar').innerHTML = `
+        <div class="summary-pill pill-mc">${mc} MC</div>
+        <div class="summary-pill pill-pmc">${pmc} PMC</div>
+        <div class="summary-pill pill-nmc">${nmc} NMC</div>
+        <div class="summary-pill pill-neutral">${partsOnOrder} parts on order</div>
+        <div class="summary-pill pill-neutral">${aircraft.length} airframes</div>`;
+
+      document.getElementById('fleetGrid').innerHTML = aircraft.map(renderCard).join('');
+      document.getElementById('timestamp').textContent = 'Updated ' + new Date().toLocaleTimeString();
+    }
+
+    load();
+  </script>
+</body>
+</html>

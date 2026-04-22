@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vendor Credentials — Metron Matrix</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .page { padding: 28px 32px; max-width: 640px; margin: 0 auto; }
+    .page-title { font-size: 22px; font-weight: 700; margin-bottom: 6px; }
+    .page-sub { font-size: 13px; color: var(--text-muted); margin-bottom: 32px; line-height: 1.5; }
+
+    .vendor-block {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+
+    .vendor-block-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .vendor-name { font-size: 15px; font-weight: 600; }
+    .vendor-url { font-size: 11px; color: var(--text-muted); }
+
+    .cred-status {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 4px;
+    }
+    .cred-set { color: var(--mc); background: var(--mc-glow); border: 1px solid rgba(34,197,94,0.3); }
+    .cred-unset { color: var(--text-muted); background: var(--surface2); border: 1px solid var(--border); }
+
+    .field-row { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+    .field-label { font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+
+    .save-row { display: flex; justify-content: flex-end; margin-top: 14px; }
+
+    .toast {
+      position: fixed; bottom: 24px; right: 24px;
+      background: var(--mc-glow); border: 1px solid rgba(34,197,94,0.4);
+      color: var(--mc); padding: 10px 18px; border-radius: 6px;
+      font-size: 13px; font-weight: 500;
+      opacity: 0; transition: opacity 0.3s;
+      pointer-events: none;
+    }
+    .toast.show { opacity: 1; }
+
+    .note {
+      font-size: 12px; color: var(--text-muted);
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 6px; padding: 12px 16px; margin-bottom: 24px;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <nav class="nav">
+    <a href="/" class="nav-brand">
+      <div>
+        <div class="logo-text">METRON MATRIX</div>
+        <div class="logo-sub">Defense Operations Technology</div>
+      </div>
+    </a>
+    <div class="nav-links">
+      <a href="/status-board.html" class="nav-link">MX Status Board</a>
+      <a href="/scraper.html" class="nav-link">Parts Lookup</a>
+      <a href="/settings.html" class="nav-link active">Settings</a>
+    </div>
+  </nav>
+
+  <main class="page">
+    <div class="page-title">Vendor Credentials</div>
+    <div class="page-sub">Credentials are stored locally on this machine only — never transmitted off-device. Enter your account login for each vendor to enable live pricing lookup.</div>
+
+    <div class="note">Passwords are write-only. Saving a blank password field leaves the existing password unchanged.</div>
+
+    <div id="vendorForms"></div>
+    <div class="toast" id="toast">Credentials saved</div>
+  </main>
+
+  <script>
+    const VENDORS = [
+      { key: 'dasi', name: 'DASI', url: 'store.dasi.com' },
+      { key: 'boeing', name: 'Boeing Distribution', url: 'shop.boeing.com/distribution' },
+      { key: 'wiremasters', name: 'WireMasters', url: 'wiremasters.com' },
+      { key: 'realcomponents', name: 'Real Components', url: 'realcomponents.com' }
+    ];
+
+    async function load() {
+      const res = await fetch('/api/credentials');
+      const data = await res.json();
+
+      document.getElementById('vendorForms').innerHTML = VENDORS.map(v => {
+        const c = data[v.key] || {};
+        const isSet = c.email || c.hasPassword;
+        return '<div class="vendor-block">' +
+          '<div class="vendor-block-header">' +
+            '<div><div class="vendor-name">' + v.name + '</div><div class="vendor-url">' + v.url + '</div></div>' +
+            '<span class="cred-status ' + (isSet ? 'cred-set' : 'cred-unset') + '">' + (isSet ? 'Configured' : 'Not set') + '</span>' +
+          '</div>' +
+          '<div class="field-row"><div class="field-label">Email / Username</div>' +
+            '<input class="input" type="email" id="' + v.key + '_email" value="' + (c.email || '') + '" placeholder="your@email.com" autocomplete="off"></div>' +
+          '<div class="field-row"><div class="field-label">Password</div>' +
+            '<input class="input" type="password" id="' + v.key + '_pass" placeholder="' + (c.hasPassword ? '••••••••' : 'Enter password') + '" autocomplete="new-password"></div>' +
+          '<div class="save-row"><button class="btn btn-primary" onclick="save(\'' + v.key + '\')">Save</button></div>' +
+        '</div>';
+      }).join('');
+    }
+
+    async function save(vendorKey) {
+      const email = document.getElementById(vendorKey + '_email').value.trim();
+      const password = document.getElementById(vendorKey + '_pass').value;
+      await fetch('/api/credentials', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ [vendorKey]: { email, password } })
+      });
+      showToast();
+      load();
+    }
+
+    function showToast() {
+      const t = document.getElementById('toast');
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2000);
+    }
+
+    load();
+  </script>
+</body>
+</html>
