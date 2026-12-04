@@ -1,5 +1,5 @@
-METRON MATRIX — METREA DEMO
-================================
+METREA DEMO — AIRCRAFT STATUS BOARD + PARTS LOOKUP
+=================================================
 
 WHAT'S INSIDE
 -------------
@@ -62,5 +62,4 @@ TROUBLESHOOTING
 
 CONTACT
 -------
-Eric Gray  —  eric@metronmatrix.com
-Metron Matrix Solutions LLC
+Eric Gray  —  github.com/gr8-gray
